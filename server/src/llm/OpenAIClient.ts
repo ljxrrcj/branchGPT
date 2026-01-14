@@ -1,5 +1,30 @@
 import OpenAI from 'openai';
-import type { ILLMClient, LLMRequestConfig, LLMResponse, StreamChunk } from './ILLMClient';
+import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions';
+import type { ILLMClient, LLMMessage, LLMRequestConfig, LLMResponse, StreamChunk } from './ILLMClient';
+
+/**
+ * Convert LLMMessage to OpenAI ChatCompletionMessageParam
+ */
+function toOpenAIMessage(msg: LLMMessage): ChatCompletionMessageParam {
+  if (msg.role === 'tool') {
+    return {
+      role: 'tool',
+      content: msg.content ?? '',
+      tool_call_id: msg.tool_call_id ?? '',
+    };
+  }
+  if (msg.role === 'assistant' && msg.tool_calls) {
+    return {
+      role: 'assistant',
+      content: msg.content,
+      tool_calls: msg.tool_calls,
+    };
+  }
+  return {
+    role: msg.role as 'system' | 'user' | 'assistant',
+    content: msg.content ?? '',
+  };
+}
 
 /**
  * Custom error class for OpenAI-specific errors with enhanced context
@@ -121,7 +146,7 @@ export class OpenAIClient implements ILLMClient {
       const response = await this.client.chat.completions.create(
         {
           model: config.model,
-          messages: config.messages,
+          messages: config.messages.map(toOpenAIMessage),
           ...(config.maxTokens !== undefined && { max_tokens: config.maxTokens }),
           ...(config.temperature !== undefined && { temperature: config.temperature }),
         },
@@ -177,7 +202,7 @@ export class OpenAIClient implements ILLMClient {
       stream = await this.client.chat.completions.create(
         {
           model: config.model,
-          messages: config.messages,
+          messages: config.messages.map(toOpenAIMessage),
           ...(config.maxTokens !== undefined && { max_tokens: config.maxTokens }),
           ...(config.temperature !== undefined && { temperature: config.temperature }),
           stream: true,

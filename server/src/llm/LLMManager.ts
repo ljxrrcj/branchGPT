@@ -2,6 +2,7 @@ import type { ILLMClient, LLMProvider, LLMRequestConfig, LLMResponse, StreamChun
 import { OpenAIClient, OpenAIError } from './OpenAIClient';
 import { AnthropicClient, AnthropicError } from './AnthropicClient';
 import { OllamaClient, OllamaError } from './OllamaClient';
+import { QwenClient, QwenError } from './QwenClient';
 
 /**
  * Custom error class for LLM Manager errors with enhanced context
@@ -28,7 +29,12 @@ function wrapProviderError(error: unknown, provider: LLMProvider): LLMManagerErr
   }
 
   // Handle provider-specific errors
-  if (error instanceof OpenAIError || error instanceof AnthropicError || error instanceof OllamaError) {
+  if (
+    error instanceof OpenAIError ||
+    error instanceof AnthropicError ||
+    error instanceof OllamaError ||
+    error instanceof QwenError
+  ) {
     return new LLMManagerError(
       `[${provider}] ${error.message}`,
       error.code ?? 'PROVIDER_ERROR',
@@ -70,6 +76,7 @@ export class LLMManager {
     this.clients.set('openai', new OpenAIClient());
     this.clients.set('anthropic', new AnthropicClient());
     this.clients.set('ollama', new OllamaClient());
+    this.clients.set('qwen', new QwenClient());
   }
 
   /**
@@ -80,7 +87,7 @@ export class LLMManager {
     const client = this.clients.get(provider);
     if (!client) {
       throw new LLMManagerError(
-        `Unknown LLM provider: "${provider}". Available providers: openai, anthropic, ollama.`,
+        `Unknown LLM provider: "${provider}". Available providers: openai, anthropic, ollama, qwen.`,
         'UNKNOWN_PROVIDER',
         provider,
         undefined,
@@ -109,7 +116,7 @@ export class LLMManager {
    * Get all available providers and their configuration status
    */
   getAvailableProviders(): Array<{ provider: LLMProvider; isConfigured: boolean }> {
-    const providers: LLMProvider[] = ['openai', 'anthropic', 'ollama'];
+    const providers: LLMProvider[] = ['openai', 'anthropic', 'ollama', 'qwen'];
     return providers.map((provider) => ({
       provider,
       isConfigured: this.isProviderConfigured(provider),
@@ -181,4 +188,4 @@ export class LLMManager {
 export const llmManager = new LLMManager();
 
 // Re-export error types for consumers
-export { OpenAIError, AnthropicError, OllamaError };
+export { OpenAIError, AnthropicError, OllamaError, QwenError };

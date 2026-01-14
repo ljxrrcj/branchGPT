@@ -120,10 +120,10 @@ export class AnthropicClient implements ILLMClient {
     // Extract system message if present
     const systemMessage = config.messages.find((m) => m.role === 'system');
     const messages = config.messages
-      .filter((m) => m.role !== 'system')
+      .filter((m) => m.role !== 'system' && m.role !== 'tool')
       .map((m) => ({
         role: m.role as 'user' | 'assistant',
-        content: m.content,
+        content: m.content ?? '',
       }));
 
     try {
@@ -179,10 +179,10 @@ export class AnthropicClient implements ILLMClient {
     // Extract system message if present
     const systemMessage = config.messages.find((m) => m.role === 'system');
     const messages = config.messages
-      .filter((m) => m.role !== 'system')
+      .filter((m) => m.role !== 'system' && m.role !== 'tool')
       .map((m) => ({
         role: m.role as 'user' | 'assistant',
-        content: m.content,
+        content: m.content ?? '',
       }));
 
     let stream: AsyncIterable<Anthropic.MessageStreamEvent>;
